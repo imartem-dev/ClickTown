@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="app.title">Auto Battler Clicker</title>
+    <link rel="icon" href="ui/icon_place.webp?v=hero-merge-v1" />
+    <link rel="stylesheet" href="styles/base.css?v=modular-render" />
+    <link rel="stylesheet" href="styles/hud.css?v=modular-render" />
+    <link rel="stylesheet" href="styles/drag-drop.css?v=modular-render" />
+    <link rel="stylesheet" href="styles/battlefield.css?v=comic-impact-vfx-cooldown" />
+    <link rel="stylesheet" href="styles/effects.css?v=comic-impact-vfx-cooldown" />
+    <link rel="stylesheet" href="styles/inventory.css?v=hero-merge-v1" />
+    <link rel="stylesheet" href="styles/shop.css?v=modular-render" />
+    <link rel="stylesheet" href="styles/overlays.css?v=hero-merge-v1" />
+    <link rel="stylesheet" href="styles/responsive.css?v=comic-impact-vfx-cooldown" />
+  </head>
+  <body>
+    <main class="game-shell" id="gameShell">
+      <section class="top-hud" aria-label="Progress" data-i18n-attr="aria-label:ui.progress">
+        <button class="settings-button" id="resetButton" type="button" title="Reset" data-i18n-attr="title:ui.reset">⚙</button>
+        <div class="milestone-line" id="locationProgress"></div>
+        <div class="combat-stats">
+          <span><span data-i18n="ui.stage">Stage</span> <strong id="stageValue">1</strong></span>
+          <span>DPS <strong id="dpsValue">0</strong></span>
+        </div>
+      </section>
+
+      <section class="class-hud" id="buildRows" aria-label="Party and buffs" data-i18n-attr="aria-label:ui.partyAndBuffs"></section>
+
+      <section class="battlefield" aria-label="Battle" data-i18n-attr="aria-label:ui.battle">
+        <div class="battle-stage">
+          <div class="hero-layer" id="heroLayer" aria-hidden="true"></div>
+          <button class="enemy-card" id="enemyButton" type="button" aria-label="Attack monster" data-i18n-attr="aria-label:ui.attackMonster">
+            <span class="enemy-badge" id="enemyBadge" data-i18n="enemy.neutral">Neutral</span>
+            <img id="enemyImage" alt="" draggable="false" />
+            <img class="enemy-flash-image" id="enemyFlashImage" alt="" draggable="false" aria-hidden="true" />
+            <span class="status-badge" id="statusBadge"></span>
+            <span class="hit-layer" id="hitLayer"></span>
+          </button>
+        </div>
+        <div class="hp-wrap">
+          <div class="hp-line">
+            <strong id="enemyName" data-i18n="enemy.monster">Monster</strong>
+            <span id="hpText">0 / 0 HP</span>
+          </div>
+          <div class="hp-bar">
+            <span class="hp-back-fill" id="hpBackFill"></span>
+            <span id="hpFill"></span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="bag-panel" id="bagPanel" tabindex="0" aria-label="Inventory" data-i18n-attr="aria-label:ui.inventory">
+        <div class="bag-tabs" id="bagTabs" aria-label="Inventory tabs" data-i18n-attr="aria-label:ui.inventoryTabs">
+          <button class="bag-tab active" type="button" data-tab="loot" data-i18n="ui.tab.loot">Loot</button>
+          <button class="bag-tab" type="button" data-tab="classes" data-i18n="ui.tab.heroes">Heroes</button>
+          <button class="bag-tab" type="button" data-tab="buffs" data-i18n="ui.tab.buffs">Buffs</button>
+          <button class="bag-tab" type="button" data-tab="consumables" data-i18n="ui.tab.consumables">Consum.</button>
+        </div>
+        <div class="bag-frame">
+          <div class="panel-head">
+            <div>
+              <span class="label" data-i18n="ui.bag">Bag</span>
+              <strong data-i18n="ui.bagCells">35 cells</strong>
+            </div>
+            <span id="queueValue" class="queue-pill"></span>
+          </div>
+          <div class="inventory-grid" id="inventoryGrid"></div>
+          <div class="actions-row">
+            <button class="primary-button" id="openButton" type="button" disabled data-i18n="ui.open">Open</button>
+            <button class="secondary-button" id="sellButton" type="button" disabled data-i18n="ui.sell">Sell</button>
+            <div class="sell-zone" id="sellZone" data-i18n="ui.sale">Sale</div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="wallet-shop" aria-label="Wallet and shop" data-i18n-attr="aria-label:ui.walletAndShop">
+        <div class="wallet">
+          <span class="gold-dot"></span>
+          <strong id="goldValue">0</strong>
+          <span class="premium-dot"></span>
+          <strong id="premiumValue">0</strong>
+        </div>
+        <button class="shop-chest" id="shopButton" type="button" aria-label="Shop" data-i18n-attr="aria-label:ui.shop">
+          <img class="shop-root" src="ui/BG_roots.webp" alt="" draggable="false" />
+          <img class="shop-chest-closed" src="ui/close__chest.webp" alt="" draggable="false" />
+          <img class="shop-chest-open" src="ui/open_chest.webp" alt="" draggable="false" />
+        </button>
+      </section>
+    </main>
+
+    <aside class="shop-drawer" id="shopDrawer" aria-label="Shop" aria-hidden="true" data-i18n-attr="aria-label:ui.shop">
+      <div class="shop-drawer-card">
+        <button class="secondary-button" id="closeShopModal" type="button" data-i18n="ui.close">Close</button>
+        <div class="shop-grid" id="shopGrid"></div>
+      </div>
+    </aside>
+
+    <aside class="tooltip" id="tooltip" role="tooltip"></aside>
+    <div class="toast" id="toast" aria-live="polite"></div>
+
+    <script type="module" src="main.js?v=comic-impact-vfx-cooldown"></script>
+  </body>
+</html>

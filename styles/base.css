@@ -1,0 +1,74 @@
+﻿:root {
+  --text: #f4ead2;
+  --muted: #c4b58d;
+  --gold: #e4c04f;
+  --green: #62d67a;
+  --red: #f2604d;
+  --panel-dark: rgba(18, 14, 19, 0.78);
+  --slot-bg: rgba(214, 212, 198, 0.42);
+  --magic: #79d4d1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #071018;
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button {
+  font: inherit;
+}
+
+.game-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-image: var(--location-bg, url("../ui/loca_forest_01.webp"));
+  background-position: center;
+  background-size: cover;
+}
+
+.game-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 48% 46%, rgba(40, 221, 215, 0.18), transparent 32%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.28));
+}
+
+.ambient-dust {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ambient-dust span {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(163, 245, 231, 0.34);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: driftDust var(--dur) linear infinite;
+  animation-delay: var(--delay);
+}
+

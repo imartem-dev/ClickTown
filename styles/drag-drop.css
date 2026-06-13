@@ -1,0 +1,53 @@
+﻿.owner-slot.selected::after,
+.buff-slot.selected::after,
+.owner-slot.drop-available::after,
+.buff-slot.drop-available::after,
+.owner-slot.drop-invalid::after,
+.buff-slot.drop-invalid::after {
+  inset: 9%;
+  z-index: 2;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  opacity: 1;
+}
+
+.owner-slot.selected::after,
+.buff-slot.selected::after {
+  border: 2px solid rgba(255, 233, 142, 1);
+  background: rgba(255, 232, 142, 0.12);
+  box-shadow: 0 0 6px rgba(255, 232, 142, 0.9), inset 0 0 8px rgba(255, 232, 142, 0.42);
+}
+
+.owner-slot.drop-available::after,
+.buff-slot.drop-available::after {
+  border: 3px solid rgba(240, 230, 140, 1);
+  background: rgba(240, 230, 140, 0.24);
+  box-shadow: 0 0 7px rgba(240, 230, 140, 0.96), inset 0 0 8px rgba(240, 230, 140, 0.5);
+}
+
+.owner-slot.drop-invalid::after,
+.buff-slot.drop-invalid::after {
+  border: 3px solid rgba(242, 96, 77, 1);
+  background: rgba(242, 96, 77, 0.2);
+  box-shadow: 0 0 6px rgba(242, 96, 77, 0.96), inset 0 0 8px rgba(242, 96, 77, 0.44);
+}
+
+.cell.selected > .item {
+  filter: drop-shadow(0 0 5px rgba(240, 230, 140, 1)) drop-shadow(0 0 2px rgba(240, 230, 140, 1));
+}
+
+.item.item-merge {
+  filter: drop-shadow(0 0 6px rgba(98, 214, 122, 1)) drop-shadow(0 0 2px rgba(98, 214, 122, 1));
+}
+
+.item.item-available {
+  filter: drop-shadow(0 0 6px rgba(240, 230, 140, 1)) drop-shadow(0 0 2px rgba(240, 230, 140, 1));
+}
+
+.item.item-invalid {
+  filter: drop-shadow(0 0 6px rgba(242, 96, 77, 1)) drop-shadow(0 0 2px rgba(242, 96, 77, 1));
+}
+
+.sell-zone.drop-ok {
+  box-shadow: inset 0 0 0 2px rgba(123, 236, 131, 0.72), 0 0 14px rgba(123, 236, 131, 0.28);
+}
+

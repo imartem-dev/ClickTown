@@ -1,0 +1,88 @@
+﻿@media (prefers-reduced-motion: reduce) {
+  .shop-drawer {
+    transition: none;
+  }
+
+  .ambient-dust span,
+  .buff-slot.buff-proc .item,
+  .buff-slot.buff-reward .item,
+  .buff-slot.buff-proc::before,
+  .buff-slot.buff-reward::before,
+  .buff-stack-count.stack-pulse,
+  .tempo-stack-gain,
+  .item-pulse .item,
+  .chest-open-burst,
+  .chest-reward-reveal .item,
+  .merge-reward .item,
+  .merge-burst,
+  .merge-burst i,
+  .item.item-return,
+  .enemy-card.enemy-entering #enemyImage,
+  .enemy-defeat-image,
+  .enemy-defeat-haze-puff,
+  .enemy-defeat-dust-particle,
+  .enemy-defeat-coin,
+  .shop-item.shop-purchased,
+  .shop-purchase-glow,
+  .shop-purchase-coin,
+  .shop-purchase-spark,
+  .gold-pulse,
+  .hit-float,
+  .impact-burst,
+  .impact-sprite,
+  .impact-star,
+  .sprite-puff,
+  .status-badge.active {
+    animation: none;
+  }
+
+  .merge-reward .item {
+    filter: drop-shadow(0 0 5px var(--merge-color));
+  }
+
+  .merge-burst {
+    display: none;
+  }
+
+  .chest-open-rays,
+  .chest-open-sparks {
+    display: none;
+  }
+
+  .chest-open-glow {
+    animation: none;
+    opacity: 0.56;
+  }
+
+  .chest-reward-reveal .item {
+    filter: drop-shadow(0 0 6px white);
+  }
+
+  .shop-purchase-coin,
+  .shop-purchase-spark {
+    display: none;
+  }
+
+  .shop-purchase-glow {
+    animation: none;
+    opacity: 0.48;
+  }
+
+  .enemy-defeat-burst {
+    display: none;
+  }
+}
+
+@media (max-width: 1180px) {
+  .class-hud {
+    width: 180px;
+  }
+
+  .bag-panel {
+    width: 680px;
+  }
+
+  .enemy-card {
+    right: 10%;
+  }
+}

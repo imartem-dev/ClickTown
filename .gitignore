@@ -1,0 +1,15 @@
+.playwright-cli/
+output/
+tools/
+мусор/
+
+*.psd
+*.docx
+*.png
+*.txt
+
+*.log
+*.tmp
+
+*.md
+!README.md

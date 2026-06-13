@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254">
+  <defs>
+    <linearGradient id="rim" x1="220" y1="170" x2="960" y2="1040" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f5d45b"/>
+      <stop offset="0.58" stop-color="#e2bd3f"/>
+      <stop offset="1" stop-color="#c39a2d"/>
+    </linearGradient>
+
+    <linearGradient id="face" x1="290" y1="240" x2="890" y2="940" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d7bf61"/>
+      <stop offset="1" stop-color="#c5a642"/>
+    </linearGradient>
+
+    <linearGradient id="side" x1="710" y1="350" x2="1060" y2="930" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b58d26"/>
+      <stop offset="1" stop-color="#d0aa37"/>
+    </linearGradient>
+  </defs>
+
+  <!-- задняя толщина монеты, без свечения -->
+  <ellipse cx="690" cy="640" rx="510" ry="520" fill="url(#side)" stroke="#8f751d" stroke-width="7"/>
+
+  <!-- лицевая сторона -->
+  <ellipse cx="610" cy="585" rx="510" ry="520" fill="url(#rim)" stroke="#8f751d" stroke-width="7"/>
+
+  <!-- внутренняя окружность -->
+  <ellipse cx="610" cy="585" rx="390" ry="398" fill="url(#face)" stroke="#90751f" stroke-width="7"/>
+
+  <!-- мягкий плоский блик на самой монете, не сзади -->
+  <path d="M250 390 C330 455 515 430 620 250 C550 430 360 520 235 450 C205 432 210 405 250 390 Z"
+        fill="#f8db6b" opacity="0.18"/>
+
+  <!-- идеально симметричная 4-конечная звезда: astroid, масштабированная по X/Y -->
+  <path fill="#9c7d23" d="
+    M 610 220
+    C 650 420 775 545 975 585
+    C 775 625 650 750 610 950
+    C 570 750 445 625 245 585
+    C 445 545 570 420 610 220
+    Z"/>
+</svg>
