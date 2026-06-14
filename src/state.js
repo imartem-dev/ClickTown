@@ -1,4 +1,5 @@
-import { BUFFS, CHESTS, ENEMY_ASSETS, HEROES, INVENTORY_SIZE, MAX_LEVEL, PARTY_SIZE, STORAGE_KEY } from "./data.js?v=hero-merge-v1";
+import { BALANCE, CHESTS, ENEMY_ASSETS, HEROES, INVENTORY_SIZE, MAX_LEVEL, PARTY_SIZE, STORAGE_KEY } from "./data.js?v=balance-v1";
+import { ITEMS } from "./items.js?v=smart-rewards-v1";
 
 export function createStateStore() {
   let idSeed = Date.now();
@@ -22,14 +23,16 @@ export function createStateStore() {
       cursorSlots: Array(4).fill(null),
       enemy: null,
       rewardQueue: [],
+      recentRewards: [],
+      shop: { itemRotation: [], rotationStage: 0, pinCount: 0 },
       clickCount: 0,
     };
     Object.keys(HEROES).forEach((id) => {
-      initial.heroes[id] = { unlocked: false, slots: Array(4).fill(null), cooldown: 0, tempoStacks: 0, attacks: 0 };
+      initial.heroes[id] = { unlocked: false, slots: Array(4).fill(null), cooldown: 0, attacks: 0 };
     });
     initial.inventory[0] = makeItem("hero", { heroId: "swordman", level: 1 });
     initial.inventory[1] = makeItem("chest", { level: 1 });
-    initial.inventory[2] = makeItem("buff", { buffId: "damage", level: 1 });
+    initial.inventory[2] = makeItem("item", { itemId: "item_37", level: 1, state: {} });
     initial.enemy = createEnemy(initial.stage);
     return initial;
   }
@@ -47,8 +50,8 @@ export function createStateStore() {
     const assets = ENEMY_ASSETS[visualElement];
     const boss = stage % 10 === 0;
     const strongBoss = stage % 30 === 0;
-    const hpBase = Math.round(44 * Math.pow(1.2, stage - 1));
-    const maxHp = Math.round(hpBase * (strongBoss ? 7 : boss ? 3.2 : 1));
+    const hpBase = Math.round(BALANCE.enemy.hpBase * Math.pow(BALANCE.enemy.hpGrowth, stage - 1));
+    const maxHp = Math.round(hpBase * (strongBoss ? BALANCE.enemy.strongBossHpMultiplier : boss ? BALANCE.enemy.bossHpMultiplier : 1));
     return {
       maxHp,
       hp: maxHp,
@@ -71,12 +74,12 @@ export function createStateStore() {
       const hadPartySlots = Array.isArray(saved.partySlots);
       saved.heroes ||= {};
       Object.keys(HEROES).forEach((id) => {
-        saved.heroes[id] ||= { unlocked: false, slots: Array(4).fill(null), cooldown: 0, tempoStacks: 0, attacks: 0 };
+        saved.heroes[id] ||= { unlocked: false, slots: Array(4).fill(null), cooldown: 0, attacks: 0 };
         saved.heroes[id].slots ||= Array(4).fill(null);
         saved.heroes[id].cooldown ||= 0;
-        saved.heroes[id].tempoStacks ||= 0;
         saved.heroes[id].attacks ||= 0;
       });
+      if (containsLegacyBuff(saved)) return null;
       saved.inventory = normalizeInventory(saved.inventory);
       saved.partySlots = normalizePartySlots(saved);
       if (!hadPartySlots) migrateLegacyHeroItems(saved);
@@ -84,6 +87,8 @@ export function createStateStore() {
       saved.cursorSlots = saved.cursorSlots.slice(0, 4);
       while (saved.cursorSlots.length < 4) saved.cursorSlots.push(null);
       saved.rewardQueue ||= [];
+      saved.recentRewards = normalizeRecentRewards(saved.recentRewards);
+      saved.shop = normalizeShopState(saved.shop);
       delete saved.log;
       saved.enemy ||= createEnemy(saved.stage || 1);
       return saved;
@@ -108,11 +113,48 @@ export function createStateStore() {
     return normalized.map(normalizeInventoryItem);
   }
 
+  function normalizeRecentRewards(recentRewards) {
+    return Array.isArray(recentRewards)
+      ? recentRewards.filter((entry) => entry?.itemId).slice(0, 8)
+      : [];
+  }
+
+  function normalizeShopState(shop) {
+    const itemRotation = Array.isArray(shop?.itemRotation)
+      ? shop.itemRotation.slice(0, 6).map(normalizeShopOffer)
+      : [];
+    return {
+      itemRotation,
+      rotationStage: Number(shop?.rotationStage) || 0,
+      pinCount: Number(shop?.pinCount) || 0,
+    };
+  }
+
+  function normalizeShopOffer(offer) {
+    if (!offer) return null;
+    if (offer.type === "item" && !ITEMS[offer.itemId]) return null;
+    if (offer.type === "hero" && !HEROES[offer.heroId]) return null;
+    return {
+      type: offer.type,
+      itemId: offer.itemId,
+      heroId: offer.heroId,
+      price: Number(offer.price) || 0,
+      slotRole: offer.slotRole || "wildcard",
+      pinned: Boolean(offer.pinned),
+      purchased: Boolean(offer.purchased),
+      shown: Boolean(offer.shown),
+    };
+  }
+
   function normalizeInventoryItem(item) {
     if (!item) return null;
     if (item.type === "hero") return normalizeHeroUnit(item);
     if (item.type === "chest" && !CHESTS[item.level]) item.level = 1;
-    if (item.type === "buff" && !BUFFS[item.buffId]) return null;
+    if (item.type === "buff" || item.buffId) return null;
+    if (item.type === "item") {
+      if (!ITEMS[item.itemId]) return null;
+      item.state ||= {};
+    }
     if (item.level == null) item.level = 1;
     return item;
   }
@@ -145,7 +187,6 @@ export function createStateStore() {
       level: clampLevel(unit.level || 1),
       slots: Array.isArray(unit.slots) ? unit.slots.slice(0, 4).map(normalizeInventoryItem) : Array(4).fill(null),
       cooldown: unit.cooldown || 0,
-      tempoStacks: unit.tempoStacks || 0,
       attacks: unit.attacks || 0,
       swordmanHits: unit.swordmanHits || 0,
     };
@@ -166,7 +207,6 @@ export function createStateStore() {
       level: 1,
       slots,
       cooldown: 0,
-      tempoStacks: 0,
       attacks: 0,
       swordmanHits: 0,
     };
@@ -180,7 +220,6 @@ export function createStateStore() {
       level: 1,
       slots: Array(4).fill(null),
       cooldown: 0,
-      tempoStacks: 0,
       attacks: 0,
       swordmanHits: 0,
     };
@@ -188,6 +227,16 @@ export function createStateStore() {
 
   function clampLevel(level) {
     return Math.max(1, Math.min(MAX_LEVEL, Number(level) || 1));
+  }
+
+  function containsLegacyBuff(saved) {
+    const visit = (value) => {
+      if (!value || typeof value !== "object") return false;
+      if (value.type === "buff" || value.buffId) return true;
+      if (Array.isArray(value)) return value.some(visit);
+      return Object.values(value).some(visit);
+    };
+    return visit(saved.inventory) || visit(saved.partySlots) || visit(saved.cursorSlots) || visit(saved.heroes);
   }
 
   return {

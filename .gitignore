@@ -1,6 +1,7 @@
 .playwright-cli/
 output/
 tools/
+NOT FOR GITHUB/
 мусор/
 
 *.psd

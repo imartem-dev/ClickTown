@@ -1,10 +1,25 @@
-import { BUFFS, CHESTS, HEROES, HERO_LEVEL_DAMAGE, MAX_LEVEL, ROMAN } from "../data.js?v=hero-merge-v1";
+import { CHESTS, HEROES, HERO_LEVEL_DAMAGE, MAX_LEVEL, ROMAN } from "../data.js?v=hero-merge-v1";
+import { ITEM_ICON_FRAMES, ITEMS } from "../items.js?v=smart-rewards-v1";
 
 export function createItemView(ctx) {
   function itemIcon(item) {
     if (item.type === "chest") return CHESTS[item.level].icon;
     if (item.type === "hero") return HEROES[item.heroId].icon;
-    return `webp_icons/${BUFFS[item.buffId].icon}_${item.level}.webp`;
+    return "";
+  }
+
+  function itemIconHtml(item) {
+    if (item.type !== "item") return `<img src="${itemIcon(item)}" alt="" draggable="false">`;
+    const def = ITEMS[item.itemId];
+    const frame = ITEM_ICON_FRAMES[def?.iconId || item.itemId];
+    const style = frame
+      ? `--icon-bg-x:${backgroundPercent(frame.x)}%;--icon-bg-y:${backgroundPercent(frame.y)}%;`
+      : "";
+    return `<span class="item-icon-atlas" style="${style}" aria-hidden="true"></span>`;
+  }
+
+  function backgroundPercent(position) {
+    return Number(((position / (1254 - 179)) * 100).toFixed(3));
   }
 
   function itemBadge(item) {
@@ -15,13 +30,15 @@ export function createItemView(ctx) {
   function itemTitle(item) {
     if (item.type === "chest") return ctx.t(CHESTS[item.level].nameKey);
     if (item.type === "hero") return `${ctx.t(HEROES[item.heroId].nameKey)} ${ROMAN[item.level || 1]}`;
-    return `${ctx.t(BUFFS[item.buffId].nameKey)} ${ROMAN[item.level]}`;
+    const def = ITEMS[item.itemId];
+    return `${ctx.t(def?.nameKey || "app.title")} ${ROMAN[item.level]}`;
   }
 
   function itemDescription(item) {
     if (item.type === "chest") return ctx.t("item.chestDescription", { count: CHESTS[item.level].rewards });
     if (item.type === "hero") return heroDescription(item);
-    return buffDescription(item);
+    const def = ITEMS[item.itemId];
+    return ctx.t(def?.descKey || "app.title");
   }
 
   function heroDescription(item) {
@@ -51,23 +68,6 @@ export function createItemView(ctx) {
     return value.toFixed(2).replace(/0$/, "");
   }
 
-  function buffDescription(item) {
-    const level = item.level;
-    if (["fire", "water", "earth", "air"].includes(item.buffId)) {
-      const effectKey = level >= 4 ? `buff.effect.${item.buffId}Status` : `buff.effect.${item.buffId}`;
-      return ctx.t(`buff.desc.${item.buffId}`, { effect: ctx.t(effectKey, { level }) });
-    }
-    if (item.buffId === "double_hit") return ctx.t("buff.desc.double_hit", { chance: [0, 25, 40, 60, 100, 100][level] });
-    if (item.buffId === "shrapnel") return ctx.t("buff.desc.shrapnel", { level: ROMAN[level] });
-    if (item.buffId === "damage") return ctx.t("buff.desc.damage", { percent: [0, 15, 30, 50, 75, 110][level] });
-    if (item.buffId === "crit_chance") return ctx.t("buff.desc.crit_chance", { percent: [0, 8, 15, 25, 35, 50][level] });
-    if (item.buffId === "crit_damage") return ctx.t("buff.desc.crit_damage", { percent: [0, 240, 275, 320, 380, 460][level] });
-    if (item.buffId === "boss_damage") return ctx.t("buff.desc.boss_damage", { percent: [0, 25, 50, 80, 120, 180][level] });
-    if (item.buffId === "speed") return ctx.t("buff.desc.speed", { percent: [0, 12, 25, 45, 70, 100][level] });
-    if (item.buffId === "goldBonus") return ctx.t("buff.desc.goldBonus", { percent: [0, 15, 30, 50, 80, 120][level] });
-    return ctx.t(`buff.desc.${item.buffId}`);
-  }
-
   function itemNode(source) {
     if (source.container === "inventory") return ctx.elements.inventory.querySelector(`.cell[data-index="${source.index}"]`);
     if (source.container === "partyHero") return ctx.elements.build.querySelector(`.owner-slot[data-owner="${source.party}"]`);
@@ -85,6 +85,7 @@ export function createItemView(ctx) {
     itemDescription,
     itemElement,
     itemIcon,
+    itemIconHtml,
     itemNode,
     itemTitle,
   };

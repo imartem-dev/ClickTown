@@ -1,4 +1,5 @@
-import { BAG_TABS, BUFFS } from "../data.js?v=hero-merge-v1";
+import { BAG_TABS } from "../data.js?v=hero-merge-v1";
+import { ITEMS } from "../items.js?v=smart-rewards-v1";
 
 export function createDragDrop(ctx, api) {
   function attachDrop(node, target) {
@@ -56,17 +57,17 @@ export function createDragDrop(ctx, api) {
       });
       return;
     }
-    if (item.type !== "buff") return;
+    if (item.type !== "item") return;
     ctx.state.partySlots.forEach((row, partyIndex) => {
-      if (!row?.heroId || row.slots.some((slotItem) => slotItem?.buffId === item.buffId)) return;
-      const slot = firstAvailableBuffSlot(item, row.slots, (index) => ({ container: "heroSlot", party: partyIndex, slot: index }));
+      if (!row?.heroId || row.slots.some((slotItem) => slotItem?.itemId === item.itemId)) return;
+      const slot = firstAvailableItemSlot(item, row.slots, (index) => ({ container: "heroSlot", party: partyIndex, slot: index }));
       if (slot !== -1) {
         const node = ctx.elements.build.querySelector(`.buff-slot[data-source-key="party-${partyIndex}"][data-slot="${slot}"]`);
         if (node) markDragTarget(node, "available");
       }
     });
-    if (!ctx.state.cursorSlots.some((slotItem) => slotItem?.buffId === item.buffId)) {
-      const cursorSlot = firstAvailableBuffSlot(item, ctx.state.cursorSlots, (index) => ({ container: "cursorSlot", slot: index }));
+    if (!ctx.state.cursorSlots.some((slotItem) => slotItem?.itemId === item.itemId)) {
+      const cursorSlot = firstAvailableItemSlot(item, ctx.state.cursorSlots, (index) => ({ container: "cursorSlot", slot: index }));
       if (cursorSlot !== -1) {
         const node = ctx.elements.build.querySelector(`.buff-slot[data-source-key="cursor"][data-slot="${cursorSlot}"]`);
         if (node) markDragTarget(node, "available");
@@ -74,7 +75,7 @@ export function createDragDrop(ctx, api) {
     }
   }
 
-  function firstAvailableBuffSlot(item, slots, targetForIndex) {
+  function firstAvailableItemSlot(item, slots, targetForIndex) {
     for (let slot = 0; slot < slots.length; slot += 1) {
       if (slots[slot]) continue;
       if (ctx.inventory.canDropItem(item, targetForIndex(slot), { silent: true })) return slot;
@@ -93,7 +94,7 @@ export function createDragDrop(ctx, api) {
       api.showTooltip(event, ctx.t("tooltip.cannotPut"), ctx.t("error.onlyBuffs"));
       return;
     }
-    if (item.type === "buff" && target.container === "partySlot") {
+    if (item.type === "item" && target.container === "partySlot") {
       markDragTarget(node, "invalid");
       api.showTooltip(event, ctx.t("tooltip.cannotPut"), ctx.t("error.onlyHeroes"));
       return;
@@ -106,10 +107,12 @@ export function createDragDrop(ctx, api) {
 
   function invalidDropMessage(item, target) {
     if (item?.type === "hero" && (target.container === "heroSlot" || target.container === "cursorSlot")) return ctx.t("error.onlyBuffs");
-    if (item?.type === "buff" && target.container === "partySlot") return ctx.t("error.onlyHeroes");
-    if (item?.type === "buff" && target.container === "heroSlot" && !ctx.state.partySlots[target.party]?.heroId) return ctx.t("error.placeHeroFirst");
-    if (item?.type === "buff" && target.container === "cursorSlot" && BUFFS[item.buffId]?.noCursor) return ctx.t("error.buffWarriorsOnly");
-    if (item?.type === "buff" && target.container === "heroSlot" && BUFFS[item.buffId]?.cursorOnly) return ctx.t("error.commandClickCursorOnly");
+    if (item?.type === "item" && target.container === "partySlot") return ctx.t("error.onlyHeroes");
+    if (item?.type === "item" && target.container === "heroSlot" && !ctx.state.partySlots[target.party]?.heroId) return ctx.t("error.placeHeroFirst");
+    const def = ITEMS[item?.itemId];
+    if (item?.type === "item" && target.container === "cursorSlot" && def?.effect?.type === "statModifier" && def.effect.stat === "attackSpeed") {
+      return ctx.t("error.buffWarriorsOnly");
+    }
     return ctx.t("error.itemCannotBePlaced");
   }
 
@@ -128,7 +131,7 @@ export function createDragDrop(ctx, api) {
   function itemHoverState(source, target, sourceItem, targetItem) {
     if (ctx.inventory.canMerge(sourceItem, targetItem)) return "merge";
     if (canHeroSlotExchange(source, target, sourceItem, targetItem)) return "available";
-    if (canBuffSlotExchange(source, target, sourceItem, targetItem)) return "available";
+    if (canItemSlotExchange(source, target, sourceItem, targetItem)) return "available";
     return "invalid";
   }
 
@@ -137,9 +140,9 @@ export function createDragDrop(ctx, api) {
     return source.container === "partyHero" || target.container === "partyHero";
   }
 
-  function canBuffSlotExchange(source, target, sourceItem, targetItem) {
-    if (sourceItem?.type !== "buff" || targetItem?.type !== "buff") return false;
-    if (!isBuffSlotSource(source) && !isBuffSlotSource(target)) return false;
+  function canItemSlotExchange(source, target, sourceItem, targetItem) {
+    if (sourceItem?.type !== "item" || targetItem?.type !== "item") return false;
+    if (!isItemSlotSource(source) && !isItemSlotSource(target)) return false;
     const ignored = [source, target];
     return ctx.inventory.canDropItem(sourceItem, target, { silent: true, ignoreSources: ignored })
       && ctx.inventory.canDropItem(targetItem, source, { silent: true, ignoreSources: ignored });
@@ -209,7 +212,7 @@ export function createDragDrop(ctx, api) {
     const fromNode = api.itemElement(source);
     ctx.pendingItemFly = {
       fromRect: fromNode?.getBoundingClientRect(),
-      html: fromNode?.innerHTML || `<img src="${api.itemIcon(item)}" alt="" draggable="false"><span class="item-name">${api.itemBadge(item)}</span>`,
+      html: fromNode?.innerHTML || `${api.itemIconHtml(item)}<span class="item-name">${api.itemBadge(item)}</span>`,
       target: { container: "inventory", index },
     };
     if (ctx.activeBagTab !== "loot" && !BAG_TABS[ctx.activeBagTab](item)) ctx.activeBagTab = "loot";
@@ -228,16 +231,16 @@ export function createDragDrop(ctx, api) {
   }
 
   function isEquippedSource(source) {
-    return source?.container === "partyHero" || isBuffSlotSource(source);
+    return source?.container === "partyHero" || isItemSlotSource(source);
   }
 
-  function isBuffSlotSource(source) {
+  function isItemSlotSource(source) {
     return source?.container === "heroSlot" || source?.container === "cursorSlot";
   }
 
   return {
     attachDrop,
-    canBuffSlotExchange,
+    canBuffSlotExchange: canItemSlotExchange,
     canHeroSlotExchange,
     clearDragFeedback,
     closeBagForDrag,

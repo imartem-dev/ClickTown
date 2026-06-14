@@ -49,11 +49,11 @@ export function createBattlefieldRenderer(ctx, api) {
 
   function syncBuffVisualStates() {
     ctx.elements.build.querySelectorAll(".buff-slot[data-source-key]").forEach((cell) => {
-      const item = getBuffSlotItem(cell.dataset.sourceKey, Number(cell.dataset.slot));
-      cell.classList.toggle("buff-active", api.isBuffActive(item, cell.dataset.sourceKey));
+      const item = getItemSlotItem(cell.dataset.sourceKey, Number(cell.dataset.slot));
+      cell.classList.toggle("buff-active", api.isItemActive(item, cell.dataset.sourceKey));
       cell.classList.toggle("buff-inactive", Boolean(item) && cell.dataset.sourceKey?.startsWith("party-") && !api.partyHasHero(cell.dataset.sourceKey));
       let badge = cell.querySelector(".buff-stack-count");
-      const stackCount = api.buffStackCount(item, cell.dataset.sourceKey);
+      const stackCount = api.itemStackCount(item, cell.dataset.sourceKey);
       if (stackCount > 0) {
         if (!badge) {
           badge = document.createElement("span");
@@ -72,7 +72,7 @@ export function createBattlefieldRenderer(ctx, api) {
     });
   }
 
-  function getBuffSlotItem(sourceKey, slot) {
+  function getItemSlotItem(sourceKey, slot) {
     if (sourceKey === "cursor") return ctx.state.cursorSlots[slot];
     if (sourceKey?.startsWith("party-")) return ctx.state.partySlots[Number(sourceKey.replace("party-", ""))]?.slots[slot];
     return null;

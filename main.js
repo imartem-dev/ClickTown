@@ -1,10 +1,12 @@
 import { STORAGE_KEY } from "./src/data.js?v=hero-merge-v1";
-import { createCombat } from "./src/combat.js?v=comic-impact-vfx-cooldown";
+import { createCombat } from "./src/combat.js?v=smart-rewards-v1";
 import { createI18n } from "./src/i18n.js?v=hero-merge-v1";
-import { createInventory } from "./src/inventory.js?v=hero-merge-v1";
-import { createRenderer } from "./src/render.js?v=comic-impact-vfx-cooldown";
-import { createShop } from "./src/shop.js?v=hero-merge-v1";
-import { createStateStore } from "./src/state.js?v=hero-merge-v1";
+import { createInventory } from "./src/inventory.js?v=smart-rewards-v1";
+import { createRenderer } from "./src/render.js?v=items-atlas-position-fix";
+import { createRewardGenerator } from "./src/rewards.js?v=smart-rewards-v1";
+import { createShop } from "./src/shop.js?v=smart-rewards-v1";
+import { createStateStore } from "./src/state.js?v=smart-rewards-v1";
+import { createTelemetry } from "./src/telemetry.js?v=smart-rewards-v1";
 
 const stateStore = createStateStore();
 const { applyStaticTranslations, t } = createI18n();
@@ -18,6 +20,7 @@ const ctx = {
     gold: document.getElementById("goldValue"),
     premium: document.getElementById("premiumValue"),
     shopGrid: document.getElementById("shopGrid"),
+    shopItemGrid: document.getElementById("shopItemGrid"),
     locationProgress: document.getElementById("locationProgress"),
     enemyButton: document.getElementById("enemyButton"),
     enemyImage: document.getElementById("enemyImage"),
@@ -54,6 +57,8 @@ const ctx = {
 };
 
 ctx.state = stateStore.initState();
+ctx.telemetry = createTelemetry(ctx);
+ctx.rewards = createRewardGenerator(ctx);
 ctx.inventory = createInventory(ctx);
 Object.assign(ctx, createRenderer(ctx));
 ctx.shop = createShop(ctx);
@@ -89,6 +94,7 @@ ctx.elements.closeShopModal.addEventListener("click", closeShop);
 ctx.elements.reset.addEventListener("click", () => {
   localStorage.removeItem(STORAGE_KEY);
   ctx.state = stateStore.createInitialState();
+  ctx.telemetry.startRun("reset_button");
   ctx.selected = null;
   ctx.render();
 });

@@ -3,7 +3,7 @@ import { createDragDrop } from "./render/drag-drop.js?v=hero-merge-v1";
 import { createEffects } from "./render/effects.js?v=comic-impact-vfx-cooldown";
 import { createFormatHelpers } from "./render/format.js?v=hero-merge-v1";
 import { createInventoryView } from "./render/inventory-view.js?v=hero-merge-v1";
-import { createItemView } from "./render/item-view.js?v=hero-merge-v1";
+import { createItemView } from "./render/item-view.js?v=items-atlas-position-fix";
 
 export function createRenderer(ctx) {
   const renderer = {

@@ -1,4 +1,5 @@
-import { BAG_TABS, BUFFS, ELEMENTS, INVENTORY_SIZE, PARTY_SIZE } from "../data.js?v=hero-merge-v1";
+import { BAG_TABS, INVENTORY_SIZE, PARTY_SIZE } from "../data.js?v=hero-merge-v1";
+import { ITEMS, isElementItem, itemColor } from "../items.js?v=smart-rewards-v1";
 
 const RAPID_CLICK_WINDOW_MS = 500;
 
@@ -78,12 +79,12 @@ export function createInventoryView(ctx, api) {
       const target = isCursor ? { container: "cursorSlot", slot } : { container: "heroSlot", party: partyIndex, slot };
       api.attachDrop(cell, target);
       if (item) {
-        cell.dataset.buffId = item.buffId;
-        cell.style.setProperty("--buff-color", buffColor(item));
+        cell.dataset.itemId = item.itemId;
+        cell.style.setProperty("--buff-color", itemColor(item));
         if (!isCursor && !unit?.heroId) cell.classList.add("buff-inactive");
-        if (isBuffActive(item, sourceKey)) cell.classList.add("buff-active");
+        if (isItemActive(item, sourceKey)) cell.classList.add("buff-active");
         cell.appendChild(renderItem(item, target));
-        const stackCount = buffStackCount(item, sourceKey);
+        const stackCount = itemStackCount(item, sourceKey);
         if (stackCount > 0) {
           const badge = document.createElement("span");
           badge.className = "buff-stack-count";
@@ -97,36 +98,28 @@ export function createInventoryView(ctx, api) {
     return row;
   }
 
-  function isBuffActive(item, sourceKey) {
-    if (item?.type !== "buff") return false;
+  function isItemActive(item, sourceKey) {
+    if (item?.type !== "item") return false;
     if (sourceKey?.startsWith("party-") && !partyHasHero(sourceKey)) return false;
+    const def = ITEMS[item.itemId];
+    if (!def) return false;
     const enemy = ctx.state.enemy;
-    if (BUFFS[item.buffId].category === "element") return true;
-    if (["damage", "speed", "pure_damage"].includes(item.buffId)) return true;
-    if (item.buffId === "boss_damage") return Boolean(enemy.boss);
-    if (item.buffId === "execute") {
-      const thresholds = [0, 0.25, 0.3, 0.35, 0.4, 0.5];
-      return enemy.hp / enemy.maxHp <= thresholds[item.level];
-    }
-    return false;
+    if (isElementItem(def)) return true;
+    if (def.trigger?.type !== "always") return false;
+    if (def.condition?.type === "none") return true;
+    if (def.condition?.type === "isBoss") return Boolean(enemy.boss);
+    if (def.condition?.type === "enemyHasStatus") return enemy.status === normalizeStatus(def.condition.status);
+    return true;
   }
 
-  function buffColor(item) {
-    if (item?.type !== "buff") return "#f4e4a4";
-    if (BUFFS[item.buffId].category === "element") return ELEMENTS[item.buffId]?.color || "#7fe7dc";
-    if (BUFFS[item.buffId].category === "attack") return "#f0c85a";
-    if (BUFFS[item.buffId].category === "damage") return "#ff8a5c";
-    if (BUFFS[item.buffId].category === "speed") return "#79d4d1";
-    if (BUFFS[item.buffId].category === "economy") return "#e4c04f";
-    if (BUFFS[item.buffId].category === "click") return "#8dd5ff";
-    return "#f4e4a4";
-  }
-
-  function buffStackCount(item, sourceKey) {
-    if (item?.type !== "buff" || item.buffId !== "tempo" || !sourceKey?.startsWith("party-")) return 0;
+  function itemStackCount(item, sourceKey) {
+    if (item?.type !== "item" || !sourceKey?.startsWith("party-")) return 0;
     if (!partyHasHero(sourceKey)) return 0;
-    const partyIndex = Number(sourceKey.replace("party-", ""));
-    return ctx.state.partySlots[partyIndex]?.tempoStacks || 0;
+    return item.state?.stacks || 0;
+  }
+
+  function normalizeStatus(status) {
+    return { freeze: "ice" }[status] || status;
   }
 
   function partyHasHero(sourceKey) {
@@ -140,7 +133,7 @@ export function createInventoryView(ctx, api) {
     button.type = "button";
     button.draggable = true;
     button.dataset.itemId = item.id;
-    button.innerHTML = `<img src="${api.itemIcon(item)}" alt="" draggable="false"><span class="item-name">${api.itemBadge(item)}</span>`;
+    button.innerHTML = `${api.itemIconHtml(item)}<span class="item-name">${api.itemBadge(item)}</span>`;
     button.addEventListener("click", (event) => {
       event.stopPropagation();
       if (consumeChestClick(item, source)) {
@@ -157,8 +150,7 @@ export function createInventoryView(ctx, api) {
           ctx.inventory.moveItem(ctx.selected, source);
           return;
         }
-        ctx.selected = null;
-        api.errorTooltip(ctx.t("error.itemsDoNotMerge"), event);
+        ctx.selected = source;
         api.render();
         return;
       }
@@ -238,8 +230,8 @@ export function createInventoryView(ctx, api) {
   }
 
   return {
-    buffStackCount,
-    isBuffActive,
+    itemStackCount,
+    isItemActive,
     partyHasHero,
     resetChestClick,
     renderActions,

@@ -331,16 +331,32 @@
   pointer-events: none;
 }
 
+.item-icon-atlas {
+  display: block;
+  width: 82%;
+  aspect-ratio: 1;
+  background-image: url("../webp_icons/items/items.webp?v=clean-atlas-v1");
+  background-repeat: no-repeat;
+  background-size: 700.56% 700.56%;
+  background-position: var(--icon-bg-x, 0%) var(--icon-bg-y, 0%);
+  pointer-events: none;
+}
+
 .buff-slot .item img {
   width: 92%;
   height: 92%;
+}
+
+.buff-slot .item-icon-atlas {
+  width: 92%;
 }
 
 .buff-slot .item {
   z-index: 1;
 }
 
-.buff-slot.buff-active .item img {
+.buff-slot.buff-active .item img,
+.buff-slot.buff-active .item-icon-atlas {
   filter: drop-shadow(0 0 8px var(--buff-color, var(--magic)));
 }
 
@@ -467,6 +483,11 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  filter: drop-shadow(0 0 7px rgba(240, 230, 140, 0.84));
+}
+
+.item-fly .item-icon-atlas {
+  width: 100%;
   filter: drop-shadow(0 0 7px rgba(240, 230, 140, 0.84));
 }
 

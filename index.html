@@ -10,8 +10,8 @@
     <link rel="stylesheet" href="styles/drag-drop.css?v=modular-render" />
     <link rel="stylesheet" href="styles/battlefield.css?v=comic-impact-vfx-cooldown" />
     <link rel="stylesheet" href="styles/effects.css?v=comic-impact-vfx-cooldown" />
-    <link rel="stylesheet" href="styles/inventory.css?v=hero-merge-v1" />
-    <link rel="stylesheet" href="styles/shop.css?v=modular-render" />
+    <link rel="stylesheet" href="styles/inventory.css?v=clean-items-atlas-v1" />
+    <link rel="stylesheet" href="styles/shop.css?v=smart-rewards-v1" />
     <link rel="stylesheet" href="styles/overlays.css?v=hero-merge-v1" />
     <link rel="stylesheet" href="styles/responsive.css?v=comic-impact-vfx-cooldown" />
   </head>
@@ -93,13 +93,16 @@
     <aside class="shop-drawer" id="shopDrawer" aria-label="Shop" aria-hidden="true" data-i18n-attr="aria-label:ui.shop">
       <div class="shop-drawer-card">
         <button class="secondary-button" id="closeShopModal" type="button" data-i18n="ui.close">Close</button>
+        <div class="shop-section-title" data-i18n="shop.chests">Chests</div>
         <div class="shop-grid" id="shopGrid"></div>
+        <div class="shop-section-title shop-items-title" data-i18n="shop.items">Items</div>
+        <div class="shop-item-grid" id="shopItemGrid"></div>
       </div>
     </aside>
 
     <aside class="tooltip" id="tooltip" role="tooltip"></aside>
     <div class="toast" id="toast" aria-live="polite"></div>
 
-    <script type="module" src="main.js?v=comic-impact-vfx-cooldown"></script>
+    <script type="module" src="main.js?v=smart-rewards-v1"></script>
   </body>
 </html>

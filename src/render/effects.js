@@ -1,3 +1,5 @@
+import { itemColor } from "../items.js?v=hero-merge-v1";
+
 export function createEffects(ctx, api) {
   const pulseTimers = {};
   let enemyFlashTimer = null;
@@ -218,12 +220,12 @@ export function createEffects(ctx, api) {
     return ctx.elements.hitLayer;
   }
 
-  function pulseBuff(sourceKey, buffId, variant = "proc") {
-    const selector = `.buff-slot[data-source-key="${sourceKey}"][data-buff-id="${buffId}"]`;
+  function pulseBuff(sourceKey, itemId, variant = "proc") {
+    const selector = `.buff-slot[data-source-key="${sourceKey}"][data-item-id="${itemId}"]`;
     const nodes = [...ctx.elements.build.querySelectorAll(selector)];
     if (!nodes.length) return;
     const className = variant === "reward" ? "buff-reward" : "buff-proc";
-    const key = `${sourceKey}:${buffId}:${className}`;
+    const key = `${sourceKey}:${itemId}:${className}`;
     clearTimeout(pulseTimers[key]);
     nodes.forEach((node) => node.classList.remove(className));
     void nodes[0].offsetWidth;
@@ -363,8 +365,8 @@ export function createEffects(ctx, api) {
     setTimeout(() => ctx.elements.enemyButton.classList.remove("enemy-entering"), 360);
   }
 
-  function pulseTempoStack(sourceKey) {
-    const cell = ctx.elements.build.querySelector(`.buff-slot[data-source-key="${sourceKey}"][data-buff-id="tempo"]`);
+  function pulseItemStack(sourceKey, itemId) {
+    const cell = ctx.elements.build.querySelector(`.buff-slot[data-source-key="${sourceKey}"][data-item-id="${itemId}"]`);
     if (!cell) return;
     const gain = document.createElement("span");
     gain.className = "tempo-stack-gain";
@@ -499,26 +501,7 @@ export function createEffects(ctx, api) {
   }
 
   function mergeColor(item) {
-    if (item.type === "buff") {
-      return {
-        fire: "#ff625f",
-        water: "#71c7ff",
-        earth: "#e8a667",
-        air: "#ffd86a",
-        double_hit: "#ff9b57",
-        shrapnel: "#ff9b57",
-        crit_chance: "#ff9b57",
-        crit_damage: "#ff9b57",
-        damage: "#d58aff",
-        pure_damage: "#d58aff",
-        boss_damage: "#d58aff",
-        execute: "#d58aff",
-        speed: "#b9ed70",
-        tempo: "#b9ed70",
-        clickTeam: "#ffe8a8",
-        goldBonus: "#ffd75e",
-      }[item.buffId] || "#79d4d1";
-    }
+    if (item.type === "item") return itemColor(item);
     if (item.type === "hero") return "#4ff4ee";
     if (item.type === "chest") return chestColor(item.level);
     return "#79d4d1";
@@ -639,7 +622,7 @@ export function createEffects(ctx, api) {
     pulseGold,
     pulseItem,
     pulseShopPurchase,
-    pulseTempoStack,
+    pulseItemStack,
     showTooltip,
     toast,
   };
