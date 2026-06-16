@@ -133,6 +133,7 @@ export function createStateStore() {
   function normalizeShopOffer(offer) {
     if (!offer) return null;
     if (offer.type === "item" && !ITEMS[offer.itemId]) return null;
+    if (offer.type === "item" && ITEMS[offer.itemId]?.lootMeta?.retired) return null;
     if (offer.type === "hero" && !HEROES[offer.heroId]) return null;
     return {
       type: offer.type,

@@ -3,18 +3,18 @@ export const INVENTORY_SIZE = 40;
 export const PARTY_SIZE = 3;
 export const MAX_LEVEL = 5;
 export const ROMAN = ["", "I", "II", "III", "IV", "V"];
-export const HERO_LEVEL_DAMAGE = [0, 1, 1.35, 1.8, 2.4, 3.2];
+export const HERO_LEVEL_DAMAGE = [0, 1, 1.6, 2.4, 3.6, 5.4];
 
 export const BALANCE = {
   enemy: {
-    hpBase: 44,
+    hpBase: 440,
     hpGrowth: 1.17,
     bossHpMultiplier: 2.8,
-    strongBossHpMultiplier: 5.5,
+    strongBossHpMultiplier: 1.45,
   },
   economy: {
     goldBase: 14,
-    goldGrowth: 1.14,
+    goldGrowth: 1.11,
     bossGoldMultiplier: 2.5,
   },
   targets: {
@@ -24,16 +24,16 @@ export const BALANCE = {
     brokenBuildSpeedup: [3, 8],
   },
   itemBudget: {
-    alwaysDps: [0.08, 0.15],
-    conditionalDps: [0.15, 0.3],
-    procDps: [0.1, 0.2],
-    conditionalProcDps: [0.2, 0.5],
-    fullSetFinisherDps: [0.2, 0.6],
+    alwaysDps: [0.2, 0.4],
+    conditionalDps: [0.35, 0.8],
+    procDps: [0.25, 0.55],
+    conditionalProcDps: [0.5, 1.2],
+    fullSetFinisherDps: [0.6, 2],
   },
   simulationProfiles: {
-    bad: { dpsBase: 3.2, dpsGrowth: 1.177 },
-    good: { dpsBase: 7, dpsGrowth: 1.177 },
-    broken: { dpsBase: 28, dpsGrowth: 1.177 },
+    bad: { dpsBase: 32, dpsGrowth: 1.177 },
+    good: { dpsBase: 70, dpsGrowth: 1.177 },
+    broken: { dpsBase: 280, dpsGrowth: 1.177 },
   },
   simulation: {
     managementSecondsPerStage: 25,
@@ -58,7 +58,7 @@ export const HEROES = {
   swordman: {
     nameKey: "hero.swordman",
     icon: "heroes_icons/swordman.webp",
-    baseDamage: 8,
+    baseDamage: 80,
     baseInterval: 2.5,
     mergeBonus: { type: "fourthHit", descriptionKey: "hero.bonus.swordman", values: [0, 0, 0.2, 0.4, 0.6, 0.8] },
     sprite: { sheet: "heroes/swrd_attack.webp", cols: 2, rows: 4, frames: 8, duration: 1200, frameWeights: [1, 1, 2, 1, 2, 1, 1, 2] },
@@ -66,7 +66,7 @@ export const HEROES = {
   archer: {
     nameKey: "hero.archer",
     icon: "heroes_icons/archer.webp",
-    baseDamage: 5.6,
+    baseDamage: 56,
     baseInterval: 1.84,
     mergeBonus: { type: "attackSpeed", descriptionKey: "hero.bonus.archer", values: [0, 0, 0.05, 0.1, 0.15, 0.2] },
     sprite: { sheet: "heroes/arch_attack.webp", cols: 2, rows: 4, frames: 8, duration: 360, frameWeights: [1, 1, 1, 2, 2, 1, 1, 1] },
@@ -74,7 +74,7 @@ export const HEROES = {
   mage: {
     nameKey: "hero.mage",
     icon: "heroes_icons/mage.webp",
-    baseDamage: 4.7,
+    baseDamage: 47,
     baseInterval: 2.16,
     mergeBonus: { type: "strongElement", descriptionKey: "hero.bonus.mage", values: [0, 0, 0.1, 0.2, 0.3, 0.4] },
     sprite: { sheet: "heroes/mag_attack.webp", cols: 2, rows: 4, frames: 7, duration: 460, frameWeights: [1, 1, 1, 1, 2, 2, 1] },
@@ -82,11 +82,11 @@ export const HEROES = {
 };
 
 export const CHESTS = {
-  1: { nameKey: "chest.1", price: 50, rewards: 1, icon: "chests/chest_1.webp", sell: 18 },
-  2: { nameKey: "chest.2", price: 120, rewards: 2, icon: "chests/chest_2.webp", sell: 42 },
-  3: { nameKey: "chest.3", price: 250, rewards: 3, icon: "chests/chest_3.webp", sell: 90 },
-  4: { nameKey: "chest.4", price: 450, rewards: 4, icon: "chests/chest_4.webp", sell: 170 },
-  5: { nameKey: "chest.5", price: 0, rewards: 5, icon: "chests/chest_4.webp", sell: 320 },
+  1: { nameKey: "chest.1", price: 120, rewards: 1, icon: "chests/chest_1.webp", atlasFrame: 0, sell: 18 },
+  2: { nameKey: "chest.2", price: 320, rewards: 2, icon: "chests/chest_2.webp", atlasFrame: 1, sell: 42 },
+  3: { nameKey: "chest.3", price: 800, rewards: 3, icon: "chests/chest_3.webp", atlasFrame: 2, sell: 90 },
+  4: { nameKey: "chest.4", price: 1800, rewards: 4, icon: "chests/chest_4.webp", atlasFrame: 3, sell: 170 },
+  5: { nameKey: "chest.5", price: 0, rewards: 5, icon: "chests/chest_4.webp", atlasFrame: 4, sell: 320 },
 };
 
 export const SHOP_LEVELS = [1, 2, 3, 4];

@@ -1,8 +1,8 @@
 import { STORAGE_KEY } from "./src/data.js?v=hero-merge-v1";
-import { createCombat } from "./src/combat.js?v=smart-rewards-v1";
+import { createCombat } from "./src/combat.js?v=damage-vfx-v2";
 import { createI18n } from "./src/i18n.js?v=hero-merge-v1";
 import { createInventory } from "./src/inventory.js?v=smart-rewards-v1";
-import { createRenderer } from "./src/render.js?v=items-atlas-position-fix";
+import { createRenderer } from "./src/render.js?v=damage-vfx-v2";
 import { createRewardGenerator } from "./src/rewards.js?v=smart-rewards-v1";
 import { createShop } from "./src/shop.js?v=smart-rewards-v1";
 import { createStateStore } from "./src/state.js?v=smart-rewards-v1";

@@ -3,8 +3,8 @@ import { ITEM_LINES, ITEMS, isElementItem, itemTags } from "./items.js?v=hero-me
 
 const PHASES = ["early", "mid", "late"];
 const ROLE_WEIGHTS = {
-  early: { foundation: 34, source: 30, bridge: 10, payoff: 8, finisher: 2, wildcard: 16 },
-  mid: { foundation: 14, source: 16, bridge: 24, payoff: 25, finisher: 6, wildcard: 15 },
+  early: { foundation: 42, source: 35, bridge: 8, payoff: 1, finisher: 0, wildcard: 14 },
+  mid: { foundation: 14, source: 15, bridge: 30, payoff: 24, finisher: 3, wildcard: 14 },
   late: { foundation: 8, source: 8, bridge: 18, payoff: 34, finisher: 20, wildcard: 12 },
 };
 const SHOP_SLOTS = ["foundation_source", "foundation_source", "contextual", "wildcard", "set_bridge", "hero_merge"];
@@ -73,7 +73,7 @@ export function createRewardGenerator(ctx) {
   function shopOfferForSlot(slotRole, phase, usedItemIds) {
     if (slotRole === "hero_merge" && Math.random() < 0.35) {
       const reward = makeHeroReward();
-      return { type: "hero", heroId: reward.heroId, price: 95 };
+      return { type: "hero", heroId: reward.heroId, price: 180 };
     }
     const role = shopRole(slotRole, phase);
     const reward = makeItemReward({ phase, role, source: "shop", excludeItemIds: usedItemIds });
@@ -105,29 +105,30 @@ export function createRewardGenerator(ctx) {
   }
 
   function itemShopPrice(def) {
-    const prices = { foundation: 48, source: 62, bridge: 76, payoff: 88, finisher: 118, wildcard: 72 };
-    return prices[def.lootMeta?.role] || 70;
+    const prices = { foundation: 110, source: 135, bridge: 165, payoff: 210, finisher: 280, wildcard: 150 };
+    return prices[def.lootMeta?.role] || 150;
   }
 
   function weightedItems({ phase, role, context, excludeItemIds, source }) {
     return ITEM_LINES
-      .filter((item) => !excludeItemIds.has(item.id))
+      .filter((item) => !excludeItemIds.has(item.id) && !item.lootMeta?.retired)
       .map((item) => ({ value: item, weight: itemWeight(item, { phase, role, context, source }) }))
       .filter((entry) => entry.weight > 0);
   }
 
   function itemWeight(item, { phase, role, context, source }) {
     const meta = item.lootMeta || {};
+    if (meta.retired) return 0;
     let weight = meta.baseWeight || 1;
     if (role !== "wildcard" && meta.role !== role) weight *= 0.08;
     if (role === "wildcard" && meta.role === "finisher") weight *= 0.4;
 
     const phaseDelta = PHASES.indexOf(phase) - PHASES.indexOf(meta.phase || "early");
-    if (phaseDelta < 0) weight *= source === "shop" ? 0.08 : 0.04;
+    if (phaseDelta < 0) return 0;
     if (phaseDelta > 1 && meta.role === "foundation") weight *= 0.65;
 
     const relevance = relevanceFor(item, context);
-    if (relevance.state === "dead") weight *= 0.2;
+    if (relevance.state === "dead") weight *= 0.03;
     if (relevance.state === "future") weight *= 0.8;
     if (relevance.state === "active") weight *= 2;
 
@@ -252,8 +253,8 @@ export function createRewardGenerator(ctx) {
   }
 
   function fallbackItem(excludeItemIds) {
-    return ITEM_LINES.find((item) => !excludeItemIds.has(item.id) && item.lootMeta?.role === "foundation")
-      || ITEM_LINES.find((item) => !excludeItemIds.has(item.id))
+    return ITEM_LINES.find((item) => !excludeItemIds.has(item.id) && !item.lootMeta?.retired && item.lootMeta?.role === "foundation")
+      || ITEM_LINES.find((item) => !excludeItemIds.has(item.id) && !item.lootMeta?.retired)
       || ITEM_LINES[0];
   }
 

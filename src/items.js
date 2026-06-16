@@ -1759,7 +1759,7 @@ export const ITEM_LOOT_META = {
   item_35: { role: "bridge", phase: "mid", prerequisites: [], supports: ["gold", "stack"], setId: null, setStep: null, immediateValue: 1 },
   item_36: { role: "payoff", phase: "mid", prerequisites: [], supports: ["boss", "gold"], setId: null, setStep: null, immediateValue: 1 },
   item_37: { role: "foundation", phase: "early", prerequisites: [], supports: ["damage"], setId: null, setStep: null, immediateValue: 2 },
-  item_38: { role: "foundation", phase: "early", prerequisites: [], supports: ["speed"], setId: null, setStep: null, immediateValue: 2 },
+  item_38: { role: "foundation", phase: "early", prerequisites: [], supports: ["speed"], setId: null, setStep: null, immediateValue: 0, retired: true },
   item_39: { role: "payoff", phase: "mid", prerequisites: ["proc_source"], supports: ["proc", "crit"], setId: null, setStep: null, immediateValue: 0 },
   set_a_41: { role: "source", phase: "early", prerequisites: [], supports: ["proc", "damage"], setId: "set_direct_chain", setStep: 1, immediateValue: 1 },
   set_a_42: { role: "bridge", phase: "mid", prerequisites: ["set_direct_chain_step_1"], supports: ["proc", "damage"], setId: "set_direct_chain", setStep: 2, immediateValue: 0 },
@@ -2050,6 +2050,16 @@ export const ITEM_CATEGORIES = {
   support: (item) => item.target === "allHeroes" || itemTags(item).includes("team"),
 };
 
+const ITEM_POWER_SCALE = {
+  statModifier: 2.25,
+  stackingStat: 2.5,
+  extraHit: 2.5,
+  damage: 2.5,
+  multiHit: 2.5,
+  goldBonus: 2,
+  procChanceModifier: 2,
+};
+
 export function isElementItem(itemOrDef) {
   const def = resolveItem(itemOrDef);
   return def?.effect?.type === "grantElement" && Boolean(ELEMENTS[def.effect.element]);
@@ -2057,11 +2067,21 @@ export function isElementItem(itemOrDef) {
 
 export function itemLevelValue(itemOrDef, level = 1) {
   const def = resolveItem(itemOrDef);
-  if (!def?.scaling) return def?.effect?.value ?? 0;
+  if (!def?.scaling) return scaleItemValue(def, def?.effect?.value ?? 0);
   const safeLevel = Math.max(1, Math.min(MAX_LEVEL, Number(level) || 1));
-  if (Array.isArray(def.scaling.values)) return def.scaling.values[safeLevel - 1] ?? def.scaling.values[0] ?? 0;
-  if (def.scaling.type === "phi") return Number((Number(def.scaling.base || def.effect?.value || 0) * Math.pow(1.618, safeLevel - 1)).toFixed(3));
-  return def.scaling.base ?? def.effect?.value ?? 0;
+  if (Array.isArray(def.scaling.values)) return scaleItemValue(def, def.scaling.values[safeLevel - 1] ?? def.scaling.values[0] ?? 0);
+  if (def.scaling.type === "phi") {
+    const value = Number((Number(def.scaling.base || def.effect?.value || 0) * Math.pow(1.618, safeLevel - 1)).toFixed(3));
+    return scaleItemValue(def, value);
+  }
+  return scaleItemValue(def, def.scaling.base ?? def.effect?.value ?? 0);
+}
+
+function scaleItemValue(def, value) {
+  const effectType = def?.effect?.type;
+  if (!effectType || effectType === "grantElement") return value;
+  const scaled = value * (ITEM_POWER_SCALE[effectType] || 1);
+  return Number(scaled.toFixed(3));
 }
 
 export function itemTags(itemOrDef) {

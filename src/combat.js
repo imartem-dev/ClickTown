@@ -1,11 +1,15 @@
 import { BALANCE, ELEMENTS, HEROES, HERO_LEVEL_DAMAGE } from "./data.js?v=balance-v1";
 import { ITEMS, isElementItem, itemLevelValue, itemTags } from "./items.js?v=smart-rewards-v1";
 
+const CLICK_DAMAGE = 30;
+const DOT_VISUAL_INTERVAL = 0.35;
+
 export function createCombat(ctx) {
   let lastTime = performance.now();
   let damageWindow = [];
   let defeatInProgress = false;
   let enemyStartedAt = performance.now();
+  let visualComboSeq = 0;
 
   function start() {
     requestAnimationFrame(gameLoop);
@@ -39,11 +43,14 @@ export function createCombat(ctx) {
     const enemy = ctx.state.enemy;
     const now = ctx.nowSeconds();
     if (enemy.status && enemy.statusUntil <= now) {
+      flushDotVisual(enemy, "burnVisual", { sourceKey: null });
       enemy.status = null;
       enemy.burnDps = 0;
     }
     if (enemy.status === "burn" && enemy.burnDps > 0) {
-      dealDamage(enemy.burnDps * dt, { label: ctx.t("combat.burning"), status: true });
+      const amount = enemy.burnDps * dt;
+      dealDamage(amount, { label: ctx.t("combat.burning"), status: true, visual: false });
+      accumulateDotVisual(enemy, "burnVisual", amount, { sourceKey: null, label: ctx.t("combat.burning") });
     }
     tickItemDots(dt);
   }
@@ -53,9 +60,50 @@ export function createCombat(ctx) {
     if (!Array.isArray(enemy.itemDots)) return;
     const now = ctx.nowSeconds();
     enemy.itemDots = enemy.itemDots.filter((dot) => {
-      if (dot.until <= now) return false;
-      dealDamage(dot.dps * dt, { label: dot.label, status: true, sourceKey: dot.sourceKey });
+      if (dot.until <= now) {
+        flushDotVisual(dot, "visual", { sourceKey: dot.sourceKey });
+        return false;
+      }
+      const amount = dot.dps * dt;
+      dealDamage(amount, { label: dot.label, status: true, sourceKey: dot.sourceKey, visual: false });
+      accumulateDotVisual(dot, "visual", amount, { sourceKey: dot.sourceKey, label: dot.label });
       return !defeatInProgress;
+    });
+  }
+
+  function flushDotVisual(target, key, meta) {
+    const visual = target[key];
+    if (!visual) return;
+    if (visual.amount) {
+      ctx.floatText({
+        text: Math.max(1, Math.round(visual.amount)).toString(),
+        type: "combo-hit",
+        amount: visual.amount,
+        comboKey: visual.comboKey,
+        sourceKey: meta.sourceKey,
+      });
+    }
+    delete target[key];
+  }
+
+  function accumulateDotVisual(target, key, amount, meta) {
+    const now = ctx.nowSeconds();
+    target[key] ||= {
+      amount: 0,
+      comboKey: nextComboKey("dot", meta.sourceKey, meta.label),
+      nextAt: now + DOT_VISUAL_INTERVAL,
+    };
+    target[key].amount += amount;
+    if (now < target[key].nextAt) return;
+    const visualAmount = target[key].amount;
+    target[key].amount = 0;
+    target[key].nextAt = now + DOT_VISUAL_INTERVAL;
+    ctx.floatText({
+      text: Math.max(1, Math.round(visualAmount)).toString(),
+      type: "combo-hit",
+      amount: visualAmount,
+      comboKey: target[key].comboKey,
+      sourceKey: meta.sourceKey,
     });
   }
 
@@ -84,19 +132,90 @@ export function createCombat(ctx) {
     if (defeatInProgress) return;
     ctx.state.clickCount += 1;
     const owner = ownerContextForCursor();
-    performAttack(owner, { label: ctx.t("combat.click"), baseDamage: 3 });
-    if (!defeatInProgress) runTrigger(owner, "onClick", { baseDamage: 3, depth: 0 });
+    performAttack(owner, { label: ctx.t("combat.click"), baseDamage: CLICK_DAMAGE, runOnClick: true });
     ctx.renderEnemyVitals();
   }
 
   function performAttack(owner, options) {
     if (defeatInProgress) return;
     const result = calculateDamage(owner, options.baseDamage, 1, options.generated);
-    dealDamage(result.damage, { label: options.label, crit: result.crit, sourceKey: owner.sourceKey });
-    if (result.statusText) ctx.floatText(result.statusText, true, true, owner.sourceKey);
-    if (defeatInProgress) return;
-    if (result.crit && !options.generated) runTrigger(owner, "onCrit", { baseDamage: options.baseDamage, crit: true, depth: 0 });
-    if (!options.generated) runTrigger(owner, "onAttack", { baseDamage: options.baseDamage, depth: 0 });
+    const visualSeries = createAttackVisualSeries(owner, result.damage, result.crit);
+    dealDamage(result.damage, { label: options.label, crit: result.crit, sourceKey: owner.sourceKey, visual: false });
+    if (result.statusText) ctx.floatText({ text: result.statusText, type: "status", sourceKey: owner.sourceKey });
+    if (defeatInProgress) {
+      emitAttackVisual(visualSeries);
+      return;
+    }
+    if (result.crit && !options.generated) runTrigger(owner, "onCrit", { baseDamage: options.baseDamage, crit: true, depth: 0, visualSeries });
+    if (!options.generated) runTrigger(owner, "onAttack", { baseDamage: options.baseDamage, depth: 0, visualSeries });
+    if (options.runOnClick && !defeatInProgress) runTrigger(owner, "onClick", { baseDamage: options.baseDamage, depth: 0, visualSeries });
+    emitAttackVisual(visualSeries);
+  }
+
+  function createAttackVisualSeries(owner, amount, crit = false) {
+    return {
+      comboKey: nextComboKey("attack", owner.sourceKey, owner.heroId || "cursor"),
+      sourceKey: owner.sourceKey,
+      origin: hitOrigin(owner.sourceKey),
+      hasProcDamage: false,
+      baseCrit: crit,
+      entries: [{ amount, smallHit: false }],
+    };
+  }
+
+  function hitOrigin(sourceKey) {
+    if (sourceKey !== "cursor" || !ctx.lastPointer) return null;
+    return { clientX: ctx.lastPointer.clientX, clientY: ctx.lastPointer.clientY };
+  }
+
+  function emitAttackVisual(series) {
+    if (!series) return;
+    if (!series.hasProcDamage) {
+      const base = series.entries[0];
+      ctx.floatText({
+        text: damageText(base.amount),
+        type: series.baseCrit ? "crit" : "normal",
+        amount: base.amount,
+        sourceKey: series.sourceKey,
+        origin: series.origin,
+      });
+      return;
+    }
+    series.entries.forEach((entry, index) => {
+      ctx.floatText({
+        text: damageText(entry.amount),
+        type: "combo-hit",
+        amount: entry.amount,
+        comboKey: series.comboKey,
+        sourceKey: series.sourceKey,
+        origin: series.origin,
+        smallHit: entry.smallHit,
+        delayMs: index * 140,
+      });
+    });
+  }
+
+  function recordComboDamage(series, amount, options = {}) {
+    if (!series) return;
+    series.hasProcDamage = true;
+    series.entries.push({ amount, smallHit: Boolean(options.smallHit) });
+  }
+
+  function damageText(amount) {
+    return Math.max(1, Math.round(amount)).toString();
+  }
+
+  function legacyDamageVisual(amount, meta) {
+    if (meta.visual === false) return;
+    ctx.floatText({
+      text: damageText(amount),
+      type: meta.status ? "status" : meta.crit ? "crit" : meta.comboKey ? "combo-hit" : "normal",
+      amount,
+      comboKey: meta.comboKey,
+      sourceKey: meta.sourceKey,
+      smallHit: meta.smallHit,
+      origin: hitOrigin(meta.sourceKey),
+    });
   }
 
   function calculateDamage(owner, baseDamage, multiplier = 1, generated = false) {
@@ -158,14 +277,14 @@ export function createCombat(ctx) {
     let procced = false;
 
     if (effect.type === "extraHit") {
-      strikeGenerated(owner, event.baseDamage, value, itemCtx);
+      strikeGenerated(owner, event.baseDamage, value, itemCtx, false, event.visualSeries);
       procced = true;
     } else if (effect.type === "damage") {
-      applyDamageEffect(owner, itemCtx, event.baseDamage, value);
+      applyDamageEffect(owner, itemCtx, event.baseDamage, value, event.visualSeries);
       procced = true;
     } else if (effect.type === "multiHit") {
       const hits = Math.max(1, effect.hits || 1);
-      for (let i = 0; i < hits && !defeatInProgress; i += 1) strikeGenerated(owner, event.baseDamage, value, itemCtx, true);
+      for (let i = 0; i < hits && !defeatInProgress; i += 1) strikeGenerated(owner, event.baseDamage, value, itemCtx, true, event.visualSeries);
       procced = true;
     } else if (effect.type === "forceAttack") {
       forceAttacks(def.target);
@@ -183,12 +302,13 @@ export function createCombat(ctx) {
     emitItemProc(owner, itemCtx, event);
   }
 
-  function applyDamageEffect(owner, itemCtx, baseDamage, value) {
+  function applyDamageEffect(owner, itemCtx, baseDamage, value, visualSeries = null) {
     const effect = itemCtx.def.effect;
     const amount = effect.valueProfile === "maxHpPercent"
       ? ctx.state.enemy.maxHp * value
       : baseDamage * value;
     if (effect.delivery === "damageOverTime") {
+      if (visualSeries) visualSeries.hasProcDamage = true;
       const duration = 4;
       ctx.state.enemy.itemDots ||= [];
       ctx.state.enemy.itemDots.push({
@@ -196,19 +316,32 @@ export function createCombat(ctx) {
         until: ctx.nowSeconds() + duration,
         sourceKey: owner.sourceKey,
         label: ctx.itemTitle(itemCtx.item),
+        visual: {
+          amount: 0,
+          comboKey: nextComboKey("dot", owner.sourceKey, itemCtx.item.itemId),
+          nextAt: ctx.nowSeconds() + DOT_VISUAL_INTERVAL,
+        },
       });
       return;
     }
-    dealDamage(amount, { label: ctx.itemTitle(itemCtx.item), sourceKey: owner.sourceKey, smallHit: value < 0.5 });
+    dealDamage(amount, { label: ctx.itemTitle(itemCtx.item), sourceKey: owner.sourceKey, smallHit: value < 0.5, visual: false });
+    recordComboDamage(visualSeries, amount, { smallHit: value < 0.5 });
   }
 
-  function strikeGenerated(owner, baseDamage, value, itemCtx, smallHit = false) {
+  function strikeGenerated(owner, baseDamage, value, itemCtx, smallHit = false, visualSeries = null) {
     const result = calculateDamage(owner, baseDamage, value, true);
     dealDamage(result.damage, {
       label: ctx.itemTitle(itemCtx.item),
       sourceKey: owner.sourceKey,
       smallHit,
+      visual: false,
     });
+    recordComboDamage(visualSeries, result.damage, { smallHit });
+  }
+
+  function nextComboKey(type, sourceKey, itemId) {
+    visualComboSeq += 1;
+    return `${type}:${sourceKey || "enemy"}:${itemId || "damage"}:${visualComboSeq}`;
   }
 
   function forceAttacks(target) {
@@ -353,7 +486,7 @@ export function createCombat(ctx) {
       ctx.playImpactEffect({ crit: meta.crit, smallHit: meta.smallHit });
       ctx.playAttackPuff({ crit: meta.crit, smallHit: meta.smallHit });
     }
-    ctx.floatText(`${meta.crit ? ctx.t("combat.crit") : ""}${Math.round(amount)}`, meta.crit, meta.status, meta.sourceKey, meta.smallHit ? "small-hit" : "");
+    legacyDamageVisual(amount, meta);
     if (enemy.hp <= 0) killEnemy();
   }
 

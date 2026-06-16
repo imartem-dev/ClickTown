@@ -11,7 +11,6 @@ export function createInventory(ctx) {
     if (target.container === "partyHero") moveToPartySlot(source, target.party);
     if (target.container === "partySlot") moveToPartySlot(source, target.party);
     flushRewardQueue();
-    ctx.combat?.resetItemCombatState?.();
     ctx.render();
   }
 
@@ -68,13 +67,7 @@ export function createInventory(ctx) {
     }
 
     const current = getItem({ container: "partyHero", party: partyIndex });
-    if (!current) {
-      setItem(source, null);
-      setItem({ container: "partyHero", party: partyIndex }, item);
-      return;
-    }
-
-    if (canMerge(item, current)) {
+    if (current && canMerge(item, current)) {
       setItem(source, null);
       const row = ctx.state.partySlots[partyIndex];
       row.level += 1;
@@ -84,6 +77,17 @@ export function createInventory(ctx) {
       row.swordmanHits = 0;
       ctx.pendingMergePulse = { container: "partyHero", party: partyIndex };
       ctx.toast(ctx.t("toast.merged", { item: ctx.itemTitle(row), level: ROMAN[row.level] }));
+      return;
+    }
+
+    if (heroAlreadyInParty(item.heroId, source.container === "partyHero" ? [source.party] : [])) {
+      ctx.errorTooltip(ctx.t("error.heroAlreadyInParty"));
+      return;
+    }
+
+    if (!current) {
+      setItem(source, null);
+      setItem({ container: "partyHero", party: partyIndex }, item);
       return;
     }
 
@@ -170,7 +174,12 @@ export function createInventory(ctx) {
   function canDropItem(item, target, options = {}) {
     if (!item) return false;
     if (target.container === "inventory" || target.container === "inventoryAuto") return true;
-    if (target.container === "partySlot" || target.container === "partyHero") return item.type === "hero";
+    if (target.container === "partySlot" || target.container === "partyHero") {
+      if (item.type !== "hero") return false;
+      const current = getItem({ container: "partyHero", party: target.party });
+      if (canMerge(item, current)) return true;
+      return !heroAlreadyInParty(item.heroId, ignoredParties(options));
+    }
     if (target.container === "heroSlot" || target.container === "cursorSlot") {
       return item.type === "item" && validateItemPlacement(item, target, options);
     }
@@ -191,6 +200,20 @@ export function createInventory(ctx) {
       if (!slotItem || isIgnoredSlot(target, index, ignored)) return false;
       return slotItem.type === "item" && slotItem.itemId !== itemId && isElementItem(slotItem);
     });
+  }
+
+  function heroAlreadyInParty(heroId, ignoredParties = []) {
+    return ctx.state.partySlots.some((row, index) => {
+      if (ignoredParties.includes(index)) return false;
+      return row?.heroId === heroId;
+    });
+  }
+
+  function ignoredParties(options = {}) {
+    const sources = options.ignoreSources || (options.ignoreSource ? [options.ignoreSource] : []);
+    return sources
+      .filter((source) => source?.container === "partyHero")
+      .map((source) => source.party);
   }
 
   function isIgnoredSlot(target, index, ignored) {

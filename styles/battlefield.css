@@ -198,7 +198,7 @@
   background: rgba(10, 14, 15, 0.82);
   padding: 5px 11px;
   color: var(--text);
-  font-size: 12px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
@@ -239,7 +239,7 @@
   gap: 12px;
   margin-bottom: 8px;
   color: var(--text);
-  font-size: 13px;
+  font-size: 15px;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
 }
 
@@ -279,17 +279,57 @@
   left: 50%;
   top: 42%;
   color: #fff4bd;
+  font-family: var(--font-combat-float);
+  font-size: 28px;
   font-weight: 700;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
-  animation: floatHit 820ms ease-out forwards;
+  animation: floatHit 1640ms ease-out forwards;
   pointer-events: none;
   will-change: transform, opacity;
 }
 
-.hit-float.crit {
+.hit-float.hit-normal,
+.hit-float.combo-hit {
+  color: #ffffff;
+  text-shadow: 0 2px 7px rgba(0, 0, 0, 0.82), 0 0 8px rgba(255, 255, 255, 0.28);
+}
+
+.hit-float.combo-hit {
+  font-size: 24px;
+  opacity: 0.92;
+}
+
+.hit-float.crit,
+.hit-float.hit-crit {
   color: #ffcf4f;
-  font-size: 22px;
+  font-size: 34px;
   animation-name: floatHitCrit;
+}
+
+.hit-float.hit-crit {
+  display: grid;
+  place-items: center;
+  width: 142px;
+  aspect-ratio: 1;
+  color: #ffe45f;
+  text-align: center;
+  text-shadow: 0 2px 0 rgba(106, 34, 12, 0.9), 0 0 10px rgba(255, 232, 90, 0.72);
+}
+
+.hit-crit-shape {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url("../VFX/impact-shapes.webp");
+  background-repeat: no-repeat;
+  background-size: 400% 100%;
+  background-position: 100% 0;
+  filter: drop-shadow(0 0 10px rgba(255, 41, 22, 0.74)) drop-shadow(0 4px 3px rgba(0, 0, 0, 0.42));
+}
+
+.hit-crit-number {
+  position: relative;
+  z-index: 1;
 }
 
 .hit-float.status {
@@ -298,9 +338,31 @@
 
 .hit-float.small-hit {
   color: #d7f8ff;
-  font-size: 12px;
+  font-size: 18px;
   opacity: 0.9;
-  animation-duration: 620ms;
+  animation-duration: 1240ms;
+}
+
+.hit-total {
+  position: absolute;
+  z-index: 7;
+  color: #ffe45f;
+  font-family: var(--font-combat-float);
+  font-size: 34px;
+  font-weight: 800;
+  text-align: center;
+  text-shadow: 0 2px 0 rgba(96, 53, 4, 0.92), 0 0 12px rgba(255, 225, 92, 0.72);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.hit-total-pop {
+  animation: hitTotalPop 220ms ease-out;
+}
+
+.hit-total-out {
+  animation: hitTotalOut 420ms ease-in forwards;
 }
 
 .impact-burst {

@@ -4,6 +4,10 @@ export function createEffects(ctx, api) {
   const pulseTimers = {};
   let enemyFlashTimer = null;
   let lastImpactAt = 0;
+  const comboTotals = new Map();
+  const HIT_FLOAT_MS = 1700;
+  const COMBO_TOTAL_FADE_MS = 420;
+  const COMBO_TOTAL_HOLD_MS = HIT_FLOAT_MS + 120;
   const impactStarImages = ["star_yel.webp", "star_red.webp", "star_blue.webp"];
   const impactAngles = [-72, -42, -18, 18, 44, 72];
   const impactCooldownMs = 3500;
@@ -105,16 +109,142 @@ export function createEffects(ctx, api) {
     }, 140);
   }
 
-  function floatText(text, crit = false, status = false, sourceKey = null, variant = "") {
+  function floatText(payload, crit = false, status = false, sourceKey = null, variant = "") {
+    const options = typeof payload === "object" && payload !== null
+      ? payload
+      : { text: payload, type: status ? "status" : crit ? "crit" : "normal", sourceKey, variant };
+    if (options.type === "combo-hit") {
+      showComboHit(options);
+      return;
+    }
+    if (options.type === "crit") {
+      showCritHit(options);
+      return;
+    }
     const span = document.createElement("span");
-    span.className = `hit-float${crit ? " crit" : ""}${status ? " status" : ""}${variant ? ` ${variant}` : ""}`;
-    span.textContent = text;
-    span.style.setProperty("--dx", `${Math.round(Math.random() * 90 - 45)}px`);
-    span.style.left = `${44 + Math.random() * 14}%`;
-    span.style.top = `${28 + Math.random() * 14}%`;
-    const target = floatTarget(sourceKey);
+    const isStatus = options.type === "status";
+    span.className = `hit-float ${isStatus ? "status" : "hit-normal"}${options.smallHit ? " small-hit" : ""}${options.variant ? ` ${options.variant}` : ""}`;
+    span.textContent = options.text;
+    positionFloat(span, options);
+    const target = floatTarget(options.sourceKey, options.type);
     target.appendChild(span);
-    setTimeout(() => span.remove(), 850);
+    setTimeout(() => span.remove(), HIT_FLOAT_MS);
+  }
+
+  function showComboHit(options) {
+    if (options.delayMs > 0) {
+      setTimeout(() => showComboHit({ ...options, delayMs: 0 }), options.delayMs);
+      return;
+    }
+    const group = comboGroup(options);
+    const span = document.createElement("span");
+    span.className = `hit-float combo-hit${options.smallHit ? " small-hit" : ""}`;
+    span.textContent = options.text;
+    positionFloat(span, { ...options, ...group.origin, path: group.path });
+    group.target.appendChild(span);
+    updateComboTotal(group, options);
+    setTimeout(() => span.remove(), HIT_FLOAT_MS);
+  }
+
+  function showCritHit(options) {
+    const span = document.createElement("span");
+    span.className = "hit-float hit-crit";
+    positionFloat(span, options);
+
+    const shape = document.createElement("span");
+    shape.className = "hit-crit-shape";
+    const number = document.createElement("span");
+    number.className = "hit-crit-number";
+    number.textContent = options.text;
+    span.append(shape, number);
+
+    floatTarget(options.sourceKey, options.type).appendChild(span);
+    setTimeout(() => span.remove(), HIT_FLOAT_MS);
+  }
+
+  function comboGroup(options) {
+    const key = options.comboKey || `combo:${options.sourceKey || "enemy"}`;
+    const existing = comboTotals.get(key);
+    if (existing) return existing;
+    const target = floatTarget(options.sourceKey, "combo-hit");
+    const origin = floatOrigin(options, target);
+    const group = {
+      key,
+      target,
+      total: 0,
+      origin,
+      path: floatPath(),
+      totalLeft: Math.min(88, origin.left + 18),
+      totalTop: Math.max(10, origin.top - 20),
+      node: null,
+      timer: null,
+    };
+    comboTotals.set(key, group);
+    return group;
+  }
+
+  function updateComboTotal(group, options) {
+    group.total += Number(options.amount) || Number(options.text) || 0;
+    if (!group.node) {
+      group.node = document.createElement("span");
+      group.node.className = "hit-total";
+      group.node.style.left = `${group.totalLeft}%`;
+      group.node.style.top = `${group.totalTop}%`;
+      group.target.appendChild(group.node);
+    }
+    group.node.textContent = Math.max(1, Math.round(group.total)).toString();
+    group.node.classList.remove("hit-total-pop");
+    void group.node.offsetWidth;
+    group.node.classList.add("hit-total-pop");
+    clearTimeout(group.timer);
+    group.timer = setTimeout(() => {
+      group.node?.classList.add("hit-total-out");
+      setTimeout(() => group.node?.remove(), COMBO_TOTAL_FADE_MS);
+      comboTotals.delete(group.key);
+    }, COMBO_TOTAL_HOLD_MS);
+  }
+
+  function positionFloat(node, options = {}) {
+    const target = floatTarget(options.sourceKey, options.type);
+    const origin = floatOrigin(options, target);
+    const path = options.path || floatPath();
+    node.style.setProperty("--peak-x", `${path.peakX}px`);
+    node.style.setProperty("--peak-y", `${path.peakY}px`);
+    node.style.setProperty("--fall-x", `${path.fallX}px`);
+    node.style.setProperty("--fall-y", `${path.fallY}px`);
+    node.style.setProperty("--end-x", `${path.endX}px`);
+    node.style.setProperty("--end-y", `${path.endY}px`);
+    node.style.left = `${origin.left}%`;
+    node.style.top = `${origin.top}%`;
+  }
+
+  function floatOrigin(options = {}, target = ctx.elements.hitLayer) {
+    if (Number.isFinite(options.left) && Number.isFinite(options.top)) return { left: options.left, top: options.top };
+    if (options.origin && Number.isFinite(options.origin.clientX) && Number.isFinite(options.origin.clientY)) {
+      const rect = target.getBoundingClientRect();
+      if (rect.width && rect.height) {
+        return {
+          left: clamp(((options.origin.clientX - rect.left) / rect.width) * 100, 12, 86),
+          top: clamp(((options.origin.clientY - rect.top) / rect.height) * 100, 12, 82),
+        };
+      }
+    }
+    return { left: 40 + Math.random() * 12, top: 38 + Math.random() * 12 };
+  }
+
+  function floatPath() {
+    return {
+      peakX: Math.round(34 + Math.random() * 16),
+      peakY: Math.round(-82 - Math.random() * 20),
+      fallX: Math.round(82 + Math.random() * 18),
+      fallY: Math.round(-2 + Math.random() * 16),
+      endX: Math.round(118 + Math.random() * 26),
+      endY: Math.round(38 + Math.random() * 20),
+    };
+  }
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
   }
 
   function playImpactEffect({ crit = false, smallHit = false } = {}) {
@@ -210,7 +340,8 @@ export function createEffects(ctx, api) {
     playSpritePuff({ ...puffVfx.default, targetRect, scale: smallHit ? 0.27 : 0.36 });
   }
 
-  function floatTarget(sourceKey) {
+  function floatTarget(sourceKey, type = "normal") {
+    if (type !== "status") return ctx.elements.hitLayer;
     if (sourceKey?.startsWith("party-")) {
       return ctx.elements.heroLayer.querySelector(`[data-party="${sourceKey.replace("party-", "")}"]`) || ctx.elements.hitLayer;
     }

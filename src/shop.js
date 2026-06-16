@@ -36,7 +36,7 @@ export function createShop(ctx) {
       item.addEventListener("mouseleave", ctx.hideTooltip);
 
       item.innerHTML = `
-        <img src="${chest.icon}" alt="" draggable="false">
+        ${ctx.chestIconHtml(level)}
         <span class="shop-item-price">${chest.price}</span>
       `;
       ctx.elements.shopGrid.appendChild(item);
@@ -51,7 +51,7 @@ export function createShop(ctx) {
       node.dataset.shopIndex = String(index);
       if (!offer || offer.purchased) {
         node.classList.add("shop-offer-empty");
-        node.textContent = ctx.t("shop.emptySlot");
+        node.innerHTML = `<span class="shop-purchased-stamp">${ctx.t("shop.purchased")}</span>`;
         ctx.elements.shopItemGrid.appendChild(node);
         return;
       }
@@ -83,7 +83,7 @@ export function createShop(ctx) {
       pin.className = "shop-offer-pin";
       pin.type = "button";
       pin.classList.toggle("pinned", offer.pinned);
-      pin.textContent = offer.pinned ? "×" : "P";
+      pin.innerHTML = '<span class="shop-lock-icon" aria-hidden="true"></span>';
       pin.setAttribute("aria-label", ctx.t(offer.pinned ? "shop.unpin" : "shop.pin"));
       pin.addEventListener("click", (event) => {
         event.stopPropagation();

@@ -194,6 +194,70 @@
   }
 }
 
+@keyframes floatHit {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.78);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(calc(-50% + 16px), calc(-50% - 42px)) scale(1.08);
+  }
+  46% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--peak-x)), calc(-50% + var(--peak-y))) scale(1.04);
+  }
+  74% {
+    opacity: 0.78;
+    transform: translate(calc(-50% + var(--fall-x)), calc(-50% + var(--fall-y))) scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--end-x)), calc(-50% + var(--end-y))) scale(0.88);
+  }
+}
+
+@keyframes floatHitCrit {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.68);
+  }
+  18% {
+    transform: translate(-50%, -50%) scale(1.18);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -58%) scale(0.88);
+  }
+}
+
+@keyframes hitTotalPop {
+  0% {
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  42% {
+    transform: translate(-50%, -50%) scale(1.16);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes hitTotalOut {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -64%) scale(0.88);
+  }
+}
+
 @keyframes enemyEntry {
   0% {
     opacity: 0;
